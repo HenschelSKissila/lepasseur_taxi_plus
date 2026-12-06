@@ -66,8 +66,16 @@ export function Layout() {
   const d = useDonnees();
   const { espace, user, deconnecter } = useSession();
   const loc = useLocation();
-  const { toast } = useUI();
+  const { toast, confirmer } = useUI();
+  const sync = useSync();
   const [centre, setCentre] = useState(false);
+  /** Déconnexion protégée : jamais de perte silencieuse de saisies non envoyées. */
+  async function sortir() {
+    const perdues = sync.enAttente + sync.rejets.length;
+    if (espace === "distant" && perdues && !await confirmer("Données non envoyées",
+      `${perdues} modification(s) n'ont pas atteint le serveur${sync.rejets.length ? ` (dont ${sync.rejets.length} refusée(s), voir Paramètres → Synchronisation)` : ""}. Vous déconnecter maintenant les effacerait de cet appareil. Continuer ?`, "Me déconnecter", true)) return;
+    try { await deconnecter(); } catch (e: any) { toast(e?.message || "Déconnexion impossible"); }
+  }
   const [scrolled, setScrolled] = useState(false);
   const nb = useMemo(() => alertesVisibles().length + d.notifications.filter(n => !n.lu).length, [d, centre]); // recalculé à la fermeture du centre
   const base = "/" + (loc.pathname.split("/")[1] || "");
@@ -105,7 +113,7 @@ export function Layout() {
         <small>{espace === "demo" ? "Mode démonstration" : espace === "local" ? "Mode local" : "Connecté"}</small>
         <b>{espace === "distant" ? user?.email : `${d.taxis.length} taxi${d.taxis.length > 1 ? "s" : ""}`}</b>
         <span>{d.taxis.filter(t => t.actif).length} actif{d.taxis.filter(t => t.actif).length > 1 ? "s" : ""} · {d.chauffeurs.filter(c => c.actif).length} chauffeur(s)</span>
-        {(espace !== "local") && <button className="btn ghost sm block cta" onClick={deconnecter}><Icon n="logout" />{espace === "demo" ? "Quitter la démo" : "Déconnexion"}</button>}
+        {(espace !== "local") && <button className="btn ghost sm block cta" onClick={sortir}><Icon n="logout" />{espace === "demo" ? "Quitter la démo" : "Déconnexion"}</button>}
       </div>
     </aside>
 
@@ -123,7 +131,7 @@ export function Layout() {
           <button className="link" style={{ marginLeft: "auto" }} onClick={async () => { const r = await activerRappel(); toast(r.message); setProposerRappel(!r.ok); }}>Activer ici</button>
           <button className="link" style={{ color: "var(--muted)" }} onClick={() => setProposerRappel(false)}>Plus tard</button></div>}
         {espace === "demo" && <div className="demo-band"><Icon n="info" />Démonstration : données fictives sur cet appareil uniquement.
-          <button onClick={deconnecter}>Quitter</button></div>}
+          <button onClick={sortir}>Quitter</button></div>}
         <Outlet />
       </main>
     </div>

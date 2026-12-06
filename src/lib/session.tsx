@@ -6,6 +6,7 @@ import { store } from "./store";
 import { genererDemo } from "./demo";
 import { TABLES } from "./types";
 import { assurerParametres, appliquerTheme, lireParametres } from "./parametres";
+import { retirerRappelAppareil } from "./notifications";
 
 export type Espace = "distant" | "local" | "demo";
 interface Session {
@@ -65,9 +66,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async deconnecter() {
       if (espace === "demo") return api.quitterDemo();
       if (!supabase || !user) return;
-      await store.synchroniser();
+      try { await store.synchroniser(); } catch {}
       const id = user.id;
-      await supabase.auth.signOut();
+      await retirerRappelAppareil();   // plus de rappel de l'ancien compte sur cet appareil
+      // scope « local » : fonctionne aussi hors ligne (la session de cet appareil est toujours retirée)
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) throw new Error("Déconnexion impossible : " + error.message);
       await store.effacer(id);         // aucune donnée ne reste sur un appareil partagé
     },
     /** Supprime définitivement le compte et toutes ses données (serveur + appareil). */

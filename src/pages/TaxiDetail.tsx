@@ -5,6 +5,7 @@ import { MODES, bilan, periode, serieMois, plan, tableauAmort, investTaxi, baseA
 import { fmt, fcfa, pct, court, today, addDays, monthStart, mKey, moisLabel, dateCourt, dateMini, daysBetween, addMonths } from "../lib/format";
 import { uuid } from "../lib/ids";
 import type { Charge, Investissement, Mode, Taxi } from "../lib/types";
+import { erreurTaxi } from "../lib/defaults";
 import { Field, Money, Kpi, Sec, Empty, Sheet, useUI } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { CumulChart, JoursChart, Ring } from "../components/charts";
@@ -223,10 +224,11 @@ function Reglages({ taxi }: { taxi: Taxi }) {
   const [t, setT] = useState<Taxi>({ ...taxi });
   const set = (p: Partial<Taxi>) => setT(x => ({ ...x, ...p }));
   const enregistrer = async () => {
-    if (!t.nom.trim()) return toast("Le nom est obligatoire.");
-    await store.enregistrer("taxis", { ...t, nom: t.nom.trim() }); toast("Taxi mis à jour");
+    const err = erreurTaxi(t); if (err) return toast(err);
+    // « actif » vient toujours du taxi à jour : un archivage fait après l'ouverture du formulaire n'est pas annulé
+    await store.enregistrer("taxis", { ...t, actif: taxi.actif, nom: t.nom.trim() }); toast("Taxi mis à jour");
   };
-  const archiver = async () => { await store.enregistrer("taxis", { ...taxi, actif: !taxi.actif }); toast(taxi.actif ? "Taxi archivé" : "Taxi réactivé"); };
+  const archiver = async () => { await store.enregistrer("taxis", { ...taxi, actif: !taxi.actif }); set({ actif: !taxi.actif }); toast(taxi.actif ? "Taxi archivé" : "Taxi réactivé"); };
   const supprimer = async () => {
     if (!await confirmer(`Supprimer ${taxi.nom} ?`, "Toutes ses journées, dépenses, charges et son investissement seront supprimés définitivement, sur tous vos appareils. Pour conserver l'historique, archivez-le.", "Supprimer définitivement", true)) return;
     const de = (x: { taxi_id: string | null }) => x.taxi_id === taxi.id;

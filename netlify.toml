@@ -6,6 +6,10 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Fonctions Netlify (dont le keep-alive Supabase planifié chaque jour)
+[functions]
+  directory = "netlify/functions"
+
 # Pages publiques (accessibles sans compte : exigées par les stores)
 [[redirects]]
   from = "/confidentialite"
@@ -53,5 +57,7 @@
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"

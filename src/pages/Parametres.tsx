@@ -152,8 +152,9 @@ export default function Parametres() {
     <Sec titre="Compte" />
     <div className="card">
       {espace === "distant" && <button className="btn ghost block" onClick={async () => {
-        if (s.enAttente && !await confirmer("Données non envoyées", `${s.enAttente} modification(s) n'ont pas encore atteint le serveur. Vous déconnecter maintenant les perdrait. Continuer ?`, "Me déconnecter", true)) return;
-        deconnecter(); }}><Icon n="logout" /> Se déconnecter</button>}
+        const perdues = s.enAttente + s.rejets.length;
+        if (perdues && !await confirmer("Données non envoyées", `${perdues} modification(s) n'ont pas atteint le serveur${s.rejets.length ? ` (dont ${s.rejets.length} refusée(s))` : ""}. Vous déconnecter maintenant les effacerait de cet appareil. Continuer ?`, "Me déconnecter", true)) return;
+        try { await deconnecter(); } catch (e: any) { toast(e?.message || "Déconnexion impossible"); } }}><Icon n="logout" /> Se déconnecter</button>}
       {espace === "distant" && <button className="btn danger block" style={{ marginTop: 10 }} onClick={async () => {
         if (!await confirmer("Supprimer définitivement votre compte ?", "Le compte et TOUTES ses données (taxis, journées, dépenses, chauffeurs, salaires, réglages) seront effacés du serveur et de tous vos appareils. Cette action est irréversible. Pensez à exporter une sauvegarde avant.", "Supprimer mon compte", true)) return;
         try { await supprimerCompte(); } catch (e: any) { toast(e.message); }

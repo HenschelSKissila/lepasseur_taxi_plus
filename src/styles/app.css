@@ -59,7 +59,8 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;str
   background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);
   -webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
 .top.scrolled{border-bottom-color:var(--line)}
-.top .logo{width:42px;height:27px;border-radius:7px;background:#fff;padding:2px;object-fit:contain;box-shadow:var(--shadow-1)}
+.top .logo{width:64px;height:40px;flex:none;border-radius:10px;background:#fff;padding:2px 3px;object-fit:contain}
+:root[data-theme="dark"] .top .logo{box-shadow:var(--shadow-1)}
 .top .ttl{min-width:0;flex:1}
 .top .ttl small{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:650}
 .top .ttl b{display:block;font-size:17px;font-weight:760;font-stretch:112%;letter-spacing:-.01em;
@@ -92,7 +93,7 @@ main{padding:6px 14px calc(var(--nav) + env(safe-area-inset-bottom) + 28px);max-
   .side{display:flex;flex-direction:column;position:sticky;top:0;height:100dvh;padding:22px 16px 18px;
     border-right:1px solid var(--line);background:var(--surface)}
   .side .brand{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:0 8px 22px}
-  .side .brand img{width:150px;height:auto}
+  .side .brand img{width:184px;height:auto}
   .side nav{display:flex;flex-direction:column;gap:3px}
   .side nav button{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;font-weight:620;
     color:var(--ink-2);text-align:left}
@@ -552,7 +553,7 @@ a.nl{text-decoration:none}
 
 /* écran de chargement */
 .splash{min-height:100dvh;display:grid;place-items:center;background:var(--bg)}
-.splash img{width:180px;animation:breathe 1.6s ease-in-out infinite}
+.splash img{width:230px;max-width:70vw;animation:breathe 1.6s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.55;transform:scale(.98)}}
 
 /* bannière hors ligne */
@@ -583,8 +584,7 @@ main{overflow-x:clip}
 .donut-wrap .donut-list{flex:1 1 230px}
 @media (max-width:520px){.donut-wrap{justify-content:center}}
 .mono,.num,.kpi .v,.flux .f b,.li .am,.tbl td,.money-wrap .input{word-spacing:-.18em}
-.ob-logo{width:150px!important}
-.ob-logo{width:132px!important;height:auto!important;margin:0 auto 18px!important}
+.ob-logo{width:190px!important;max-width:62%!important;height:auto!important;margin:0 auto 18px!important}
 
 .today-card{flex-wrap:wrap;row-gap:10px}.today-card .li{min-width:0}
 @media (max-width:380px){.today-card .btn{width:100%}}

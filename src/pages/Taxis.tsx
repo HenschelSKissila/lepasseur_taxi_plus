@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { store, useDonnees } from "../lib/store";
 import { MODES, bilan, periode, plan, investTaxi } from "../lib/finance";
-import { nouveauTaxi, investDefaut, chargesDefaut, PLAN_DEFAUT, nouveauChauffeur, REMUNERATION } from "../lib/defaults";
+import { nouveauTaxi, investDefaut, chargesDefaut, PLAN_DEFAUT, nouveauChauffeur, REMUNERATION, erreurTaxi } from "../lib/defaults";
 import { uuid, idPaiement } from "../lib/ids";
 import { fmt, fcfa, pct, court, today, monthStart, dateCourt, addMonths } from "../lib/format";
 import type { Charge, Chauffeur, Investissement, Mode, Remuneration, Taxi } from "../lib/types";
@@ -68,7 +68,7 @@ export function TaxiNouveau() {
 
   const choisirMode = (mode: Mode) => set({ mode, ...PLAN_DEFAUT[mode] });
   const valider = () => {
-    if (etape === 0 && !taxi.nom.trim()) return toast("Donnez un nom au taxi (ex. Taxi 01).");
+    if (etape === 0) { const err = erreurTaxi(taxi); if (err) return toast(err); }
     if (etape === 2 && totalInv <= 0) return toast("Indiquez au moins le prix d'achat.");
     if (etape < 3) return setEtape(etape + 1);
     creer();

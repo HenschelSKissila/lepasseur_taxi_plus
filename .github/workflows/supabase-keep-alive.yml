@@ -1,0 +1,74 @@
+# Empêche la mise en pause du projet Supabase gratuit (pause après 7 jours sans activité).
+# Tourne chaque jour ; peut aussi être lancé à la main : onglet Actions → « Supabase keep-alive » → Run workflow.
+#
+# Secrets facultatifs (Settings → Secrets and variables → Actions) :
+#   SUPABASE_URL        ex. https://xxxx.supabase.co   (sinon : valeur par défaut ci-dessous)
+#   SUPABASE_ANON_KEY   clé publishable / anon          (sinon : valeur par défaut ci-dessous)
+# Ne mettez JAMAIS la clé secrète (service_role / sb_secret_…) : elle n'est pas nécessaire.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "17 6 * * *"     # tous les jours à 06:17 UTC
+    - cron: "43 18 * * 3"    # + mercredi 18:43 UTC (filet si un passage quotidien saute)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # pour se ré-activer lui-même (GitHub coupe les tâches planifiées après 60 j sans commit)
+
+concurrency:
+  group: supabase-keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://zsnmuyltwdbrbrjlavvz.supabase.co' }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'sb_publishable_Y3Q6x40GQKrxVaaAdWgbaA_4OE98RBY' }}
+    steps:
+      - name: Réveiller la base Supabase
+        shell: bash
+        run: |
+          set -u
+          URL="${SUPABASE_URL%/}"
+          H=(-H "apikey: ${SUPABASE_ANON_KEY}" -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" -H "Content-Type: application/json")
+
+          ok=0
+          for essai in 1 2 3; do
+            # 1) Écriture réelle via la fonction keep_alive() (migration 20261206000000_keep_alive.sql)
+            code=$(curl -sS -o /tmp/rpc.txt -w '%{http_code}' --max-time 30 -X POST \
+                    "${H[@]}" -d '{"p_source":"github-actions"}' "$URL/rest/v1/rpc/keep_alive" || echo 000)
+            echo "RPC keep_alive → HTTP $code : $(head -c 200 /tmp/rpc.txt)"
+            if [ "$code" = "200" ]; then ok=1; break; fi
+
+            # 2) Repli si la migration n'est pas encore installée : requête SQL en lecture via l'API REST
+            code=$(curl -sS -o /tmp/rest.txt -w '%{http_code}' --max-time 30 \
+                    "${H[@]}" "$URL/rest/v1/taxis?select=id&limit=1" || echo 000)
+            echo "REST taxis → HTTP $code"
+            if [ "$code" = "200" ]; then ok=1; echo "::warning::Fonction keep_alive absente : exécutez supabase/migrations/20261206000000_keep_alive.sql dans SQL Editor."; break; fi
+
+            echo "Essai $essai échoué, nouvelle tentative dans 20 s…"; sleep 20
+          done
+
+          # Santé de l'authentification (information seulement)
+          curl -sS -o /dev/null -w 'Auth health → HTTP %{http_code}\n' --max-time 20 "${H[@]}" "$URL/auth/v1/health" || true
+
+          if [ "$ok" != "1" ]; then
+            echo "::error::Supabase injoignable. Le projet est peut-être déjà en pause : tableau de bord Supabase → Restore project."
+            exit 1
+          fi
+          echo "Supabase actif ✔"
+
+      - name: Garder cette tâche planifiée active (au-delà de 60 jours sans commit)
+        if: github.event_name == 'schedule'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          wf=supabase-keep-alive.yml
+          curl -sS -o /dev/null -w 'Ré-activation du workflow → HTTP %{http_code}\n' -X PUT \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/$wf/enable" || true

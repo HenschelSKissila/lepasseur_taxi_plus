@@ -32,6 +32,14 @@ function uuidStable(cle: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-${((parseInt(hex[16], 16) & 3) | 8).toString(16)}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
+/** Comparaison à temps constant (évite de deviner le secret caractère par caractère). */
+function egal(a: string, b: string) {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
 /** Date (AAAA-MM-JJ) et heure locales dans un fuseau donné. */
 function local(fuseau: string) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: fuseau, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false })
@@ -40,8 +48,10 @@ function local(fuseau: string) {
 }
 
 Deno.serve(async req => {
+  // Refus par défaut : sans CRON_SECRET configuré, la fonction (sans vérification JWT) serait
+  // ouverte à tous, et ?force=1 permettrait d'envoyer des push à volonté à tous les appareils.
   const secret = Deno.env.get("CRON_SECRET");
-  if (secret && req.headers.get("x-cron-secret") !== secret) return new Response("Accès refusé", { status: 401 });
+  if (!secret || !egal(req.headers.get("x-cron-secret") ?? "", secret)) return new Response("Accès refusé", { status: 401 });
   const force = new URL(req.url).searchParams.get("force") === "1";   // test manuel
 
   const { data: abos, error } = await sb.from("push_abonnements").select("*").eq("actif", true);
