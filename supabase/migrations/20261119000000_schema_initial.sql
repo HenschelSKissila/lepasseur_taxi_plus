@@ -239,11 +239,11 @@ create index if not exists journees_owner_date on public.journees (owner_id, dat
 -- ------------------------------------------------- fonctions & déclencheurs
 -- Horodatage serveur : sert de curseur de synchronisation (indépendant de l'horloge du téléphone).
 create or replace function public.maj_horodatage() returns trigger
-language plpgsql as $$ begin new.updated_at := clock_timestamp(); return new; end $$;
+language plpgsql set search_path = public as $$ begin new.updated_at := clock_timestamp(); return new; end $$;
 
 -- Une référence (taxi, chauffeur, charge) doit appartenir au même compte.
 create or replace function public.verifier_proprietaire() returns trigger
-language plpgsql security invoker as $$
+language plpgsql security invoker set search_path = public as $$
 declare r jsonb := to_jsonb(new);
 begin
   if r->>'taxi_id' is not null and not exists

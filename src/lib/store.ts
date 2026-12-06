@@ -229,7 +229,12 @@ class Store {
     const db = this.db!, sb = supabase!;
     const modifiees: NomTable[] = [];
     for (const t of TABLES) {
-      let curseur: string = (await db.get("meta", `curseur:${t}`)) || "1970-01-01T00:00:00Z";
+      const memo: string = (await db.get("meta", `curseur:${t}`)) || "1970-01-01T00:00:00Z";
+      // Chevauchement de 30 s : updated_at est posé AVANT la validation de la transaction ; une
+      // écriture d'un autre appareil encore en cours peut donc apparaître « dans le passé ».
+      // Relire ces 30 s est sans risque (écriture idempotente) et évite de sauter des lignes.
+      const ms = new Date(memo).getTime();
+      let curseur = Number.isFinite(ms) ? new Date(Math.max(0, ms - 30000)).toISOString() : memo;
       for (let page = 0; page < 200; page++) {
         const { data, error } = await sb.from(t).select("*").gt("updated_at", curseur).order("updated_at").limit(1000);
         if (error) throw error;
@@ -244,6 +249,7 @@ class Store {
         curseur = (data[data.length - 1] as Ligne).updated_at!;
         tx.objectStore("meta").put(curseur, `curseur:${t}`);
         await tx.done;
+        this.reconstruire([t]);   // tout de suite : une coupure sur une table suivante ne fige pas celle-ci
         modifiees.push(t);
         if (data.length < 1000) break;
       }

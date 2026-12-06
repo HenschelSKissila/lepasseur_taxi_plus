@@ -67,12 +67,20 @@ export async function activerRappel(): Promise<{ ok: boolean; push: boolean; mes
   }
 }
 export async function desactiverRappel() {
-  localStorage.removeItem(APPAREIL);
   await majParametres({ rappel_actif: false });
-  if (minuteur) clearTimeout(minuteur);
+  await retirerRappelAppareil();
+}
+
+/** Retire le rappel de CET appareil uniquement (minuterie + abonnement push), sans changer le
+ *  réglage du compte. Appelé à la déconnexion : un appareil partagé ne doit plus recevoir les
+ *  rappels (qui contiennent les noms des taxis) de l'ancien compte. */
+export async function retirerRappelAppareil() {
+  try { localStorage.removeItem(APPAREIL); } catch {}
+  if (minuteur) { clearTimeout(minuteur); minuteur = null; }
   try {
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
+    if (!("serviceWorker" in navigator)) return;
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise<null>(r => setTimeout(() => r(null), 3000))]);
+    const sub = await reg?.pushManager?.getSubscription();
     if (sub) {
       if (supabase && store.distant) await supabase.from("push_abonnements").delete().eq("endpoint", sub.endpoint);
       await sub.unsubscribe();
@@ -93,7 +101,7 @@ export function planifierRappelLocal() {
 
 /** À l'ouverture après 20 h, ou au déclenchement de la minuterie : rappelle les journées non remplies. */
 export async function verifierRappel(systeme = false) {
-  if (!store.pret || new Date().getHours() < HEURE_RAPPEL) return;
+  if (!store.pret || !rappelActif() || new Date().getHours() < HEURE_RAPPEL) return;
   const t = today();
   const manque = joursManquants(store.data, t, 1);
   if (!manque.length) return;

@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """Génère icônes PWA et logos d'interface depuis le logo officiel LE PASSEUR TAXI+.
 Usage : python3 tools/make_brand.py chemin/vers/logo.jpeg
+
+IMPORTANT : lancez ENSUITE  python tools/make_icons.py  — il remplace les icônes
+(ancien style « plaque blanche sur bande verte ») par des icônes sur fond blanc,
+logo pleine surface.
 """
 import sys, os
 from PIL import Image, ImageDraw

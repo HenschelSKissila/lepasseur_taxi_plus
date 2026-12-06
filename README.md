@@ -19,6 +19,7 @@ Netlify à partir de GitHub. Tout fonctionne sur les offres gratuites.
 6. [Les calculs](#6-les-calculs)
 7. [Pour les développeurs](#7-pour-les-développeurs)
 8. [Limites à connaître](#8-limites-à-connaître)
+9. [Anti-pause Supabase (keep-alive)](#9-anti-pause-supabase-keep-alive)
 
 ---
 
@@ -220,7 +221,7 @@ Le test vérifie en direct, ligne par ligne :
 |---|---|
 | Serveur Supabase joignable | Projet en pause (bouton *Restore* dans Supabase) ou adresse erronée |
 | Compte reconnu par le serveur | Déconnectez-vous puis reconnectez-vous |
-| Base de données installée | Exécutez `1-A-COLLER-DANS-SUPABASE.sql` dans *SQL Editor* |
+| Base de données installée | Exécutez `supabase/migrations/20261119000000_schema_initial.sql` dans *SQL Editor* |
 | Écriture et relecture sur le serveur | Une donnée est envoyée puis relue : l'écart indique la cause |
 | File d'envoi | Des saisies attendent encore (hors ligne) ou ont été refusées |
 | Données identiques sur l'appareil et le serveur | Affiche le nombre de taxis, journées, dépenses… de chaque côté |
@@ -354,7 +355,10 @@ supabase/
   migrations/          schéma SQL complet
   functions/           fonction de rappel quotidien
   cron_rappel.sql      planification horaire
-tools/make_brand.py    régénère icônes et logos depuis le logo officiel
+tools/make_brand.py    régénère les logos depuis le logo officiel
+tools/make_icons.py    régénère les icônes (fond blanc, logo pleine surface)
+netlify/functions/     keep-alive Supabase planifié (Netlify)
+.github/workflows/     keep-alive Supabase quotidien (GitHub Actions)
 ```
 
 Sans variables Supabase, l'application tourne en **mode local** (un seul appareil,
@@ -364,13 +368,46 @@ aucune synchronisation) : pratique pour tester.
 
 ## 8. Limites à connaître
 
-- **Supabase gratuit met le projet en pause après 7 jours sans aucune activité.** Les
-  données sont conservées ; l'application continue de fonctionner hors ligne et se
-  resynchronise après réactivation (bouton *Restore* dans Supabase). Une utilisation
-  quotidienne normale évite la pause.
+- **Supabase gratuit met le projet en pause après 7 jours sans aucune activité.** C'est
+  évité automatiquement (voir [Anti-pause Supabase](#9-anti-pause-supabase-keep-alive)). Si le
+  projet est malgré tout en pause, les données sont conservées ; l'application continue de
+  fonctionner hors ligne et se resynchronise après réactivation (bouton *Restore* dans Supabase).
 - Conflits : si deux téléphones modifient la **même** ligne hors ligne, la dernière
   synchronisée l'emporte.
 - Push sur iPhone : iOS 16.4 minimum, application ajoutée à l'écran d'accueil.
 - Le rappel serveur part à l'heure pile, avec quelques minutes de décalage possibles.
 - Un compte = un propriétaire. Le partage avec des rôles distincts (gérant en lecture
   seule, chauffeur qui saisit) n'est pas inclus.
+
+---
+
+## 9. Anti-pause Supabase (keep-alive)
+
+Deux mécanismes indépendants « réveillent » la base **chaque jour**, même si personne
+n'utilise l'application pendant des semaines :
+
+| Mécanisme | Fichier | Fréquence |
+|---|---|---|
+| GitHub Actions | `.github/workflows/supabase-keep-alive.yml` | tous les jours 06:17 UTC + mercredi 18:43 UTC |
+| Fonction planifiée Netlify | `netlify/functions/supabase-keep-alive.mts` | tous les jours (`@daily`) |
+
+Chacun appelle la fonction SQL `keep_alive()`, qui **écrit** une ligne (une vraie activité
+en base). Si cette fonction n'est pas encore installée, ils se rabattent sur une lecture de
+la table `taxis`.
+
+**Installation (une seule fois)** :
+1. Supabase → **SQL Editor** → collez `supabase/migrations/20261206000000_keep_alive.sql` → **Run**.
+2. Poussez le dépôt sur GitHub (avec le dossier `.github`) : la tâche s'active seule.
+   Testez-la : onglet **Actions → Supabase keep-alive → Run workflow** → la coche doit être verte.
+3. Netlify déploie la fonction automatiquement à la prochaine publication
+   (*Logs → Functions → supabase-keep-alive*).
+
+Contrôle : `select * from public.keep_alive;` affiche la date du dernier passage et le nombre d'appels.
+
+Projet Supabase différent ? Ajoutez dans GitHub (*Settings → Secrets and variables → Actions*)
+`SUPABASE_URL` et `SUPABASE_ANON_KEY` (clé **publique**), et les mêmes variables dans Netlify.
+
+> Une tâche `pg_cron` interne à Supabase **ne suffit pas** : l'activité doit venir de l'extérieur.
+> GitHub désactive les tâches planifiées après 60 jours sans commit : la tâche tente de se ré-activer
+> elle-même à chaque passage, et la fonction Netlify sert de filet de sécurité.
+

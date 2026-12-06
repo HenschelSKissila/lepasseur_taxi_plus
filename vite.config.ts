@@ -28,7 +28,7 @@ export default defineConfig({
         display: "standalone",
         display_override: ["standalone", "minimal-ui"],
         orientation: "portrait",
-        background_color: "#0B5C30",
+        background_color: "#FFFFFF",
         theme_color: "#0B5C30",
         categories: ["business", "finance", "productivity"],
         prefer_related_applications: false,

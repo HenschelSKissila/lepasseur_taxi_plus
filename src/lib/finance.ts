@@ -256,11 +256,17 @@ export function plan(d: Donnees, t: Taxi, o: Partial<{ recetteJour: number; jour
   };
 }
 export function prevuPeriode(d: Donnees, taxiId: string | null, a: string, b: string) {
-  return taxisDe(d, taxiId).reduce((s, t) => {
+  const parTaxi = taxisDe(d, taxiId).reduce((s, t) => {
     const x = maxD(a, t.date_mise_service);
     if (b < x) return s;
     return s + plan(d, t).marge * (daysBetween(x, b) + 1) / 30.4375;
   }, 0);
+  // Flotte entière : le réel inclut les charges communes (sans taxi) ; le prévu doit les inclure
+  // aussi, sinon l'écart « prévu − réel » est faussé dès qu'il en existe une.
+  if (taxiId !== null || !d.taxis.length) return parTaxi;
+  const communes = d.charges.filter(c => c.taxi_id === null).reduce((s, c) => s + mensualise(c), 0);
+  const x = maxD(a, d.taxis.reduce((m, t) => minD(m, t.date_mise_service), d.taxis[0].date_mise_service));
+  return b < x ? parTaxi : parTaxi - communes * (daysBetween(x, b) + 1) / 30.4375;
 }
 
 /* ---------------------------------------------------- salaires dus */

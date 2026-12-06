@@ -33,7 +33,7 @@ export async function diagnostiquer(maj: (e: Etape[]) => void): Promise<Etape[]>
     if (error) manquantes.push(NOMS[t]); else comptes[t] = count ?? 0;
   }
   pousse({ titre: "Base de données installée", ok: !manquantes.length,
-    detail: manquantes.length ? `Tables absentes : ${manquantes.join(", ")}. Exécutez 1-A-COLLER-DANS-SUPABASE.sql dans SQL Editor.` : `${TABLES.length} tables présentes, sécurité active.` });
+    detail: manquantes.length ? `Tables absentes : ${manquantes.join(", ")}. Exécutez supabase/migrations/20261119000000_schema_initial.sql dans SQL Editor.` : `${TABLES.length} tables présentes, sécurité active.` });
   if (manquantes.length) return e;
 
   // 4. Aller-retour réel : écriture puis relecture de l'horodatage posé par le serveur

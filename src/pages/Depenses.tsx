@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useDonnees } from "../lib/store";
 import { echeancier, detailDepenses, debut, bilan, periode, FREQ, mensualise, fixesMensuelles, taxisDe, type Echeance } from "../lib/finance";
 import { bornes, useFiltre } from "../lib/periode";
-import { fmt, fcfa, dateCourt, dateMini, today } from "../lib/format";
+import { fmt, fcfa, dateCourt, dateMini, today, addDays } from "../lib/format";
 import type { Charge, Depense } from "../lib/types";
 import { Kpi, Sec, Empty, Bar } from "../components/ui";
 import { Icon } from "../components/Icon";
@@ -60,7 +60,7 @@ function Echeancier({ onPayer, nomTaxi }: { onPayer: (e: Echeance) => void; nomT
     <div>
       <div className="grid g3" style={{ marginBottom: 14 }}>
         <Kpi l="En retard" v={fmt(retard.reduce((s, e) => s + e.montant, 0))} neg={retard.length > 0} d={`${retard.length} échéance(s)`} />
-        <Kpi l="30 prochains jours" v={fmt(ouvertes.filter(e => e.statut !== "retard" && e.date <= new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10)).reduce((s, e) => s + e.montant, 0))} />
+        <Kpi l="30 prochains jours" v={fmt(ouvertes.filter(e => e.statut !== "retard" && e.date <= addDays(today(), 30)).reduce((s, e) => s + e.montant, 0))} />
         <Kpi l="Charges fixes / mois" v={fmt(fixesMensuelles(d, null))} d="équivalent mensualisé" />
       </div>
       <div className="card flush"><div className="list">

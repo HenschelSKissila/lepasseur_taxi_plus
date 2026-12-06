@@ -68,3 +68,14 @@ export const REMUNERATION = {
   journalier: { nom: "Paiement par jour", detail: "Montant par jour travaillé, compté depuis le journal." },
   pourcentage: { nom: "Pourcentage des recettes", detail: "Part des recettes qu'il a réalisées dans le mois." }
 } as const;
+
+/** Contrôle avant enregistrement d'un taxi : mêmes règles que la base (check annee 1970-2100,
+ *  date de mise en service obligatoire). Sans ce contrôle, le serveur refuse le taxi, puis
+ *  refuse en cascade ses journées, dépenses et charges (« Taxi inconnu pour ce compte »). */
+export function erreurTaxi(t: { nom: string; annee?: number | null; date_mise_service?: string | null }): string | null {
+  if (!t.nom.trim()) return "Donnez un nom au taxi (ex. Taxi 01).";
+  if (t.annee != null && (t.annee < 1970 || t.annee > 2100)) return "L'année du véhicule doit être comprise entre 1970 et 2100 (ex. 2013).";
+  if (!t.date_mise_service || !/^\d{4}-\d{2}-\d{2}$/.test(t.date_mise_service)) return "Indiquez la date de mise en service.";
+  return null;
+}
+
